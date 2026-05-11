@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>競艇予想ツール</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+      background: #0b1a30;
+      color: #dde8f8;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #132d5e, #0b1a30);
+      padding: 18px 16px 14px;
+      text-align: center;
+      border-bottom: 2px solid #1e4a9e;
+    }
+    header h1 { font-size: 1.3rem; color: #7db8f7; letter-spacing: 0.08em; }
+    header p  { font-size: 0.75rem; color: #5a7daa; margin-top: 4px; }
+
+    .wrap { max-width: 760px; margin: 0 auto; padding: 20px 14px 40px; }
+
+    /* ---- Venue ---- */
+    .venue-box {
+      background: #162845;
+      border: 1px solid #1e4a9e;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+    .venue-box label { font-size: 0.8rem; color: #7db8f7; font-weight: 600; display: block; margin-bottom: 6px; }
+    .venue-box input {
+      width: 100%;
+      background: #0b1a30;
+      border: 1px solid #1e4a9e;
+      border-radius: 8px;
+      color: #dde8f8;
+      padding: 10px 12px;
+      font-size: 1rem;
+    }
+    .venue-box input:focus { outline: none; border-color: #2563eb; }
+
+    /* ---- Wind ---- */
+    .wind-box {
+      background: #162845;
+      border: 1px solid #1e4a9e;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+    .wind-box .box-label { font-size: 0.8rem; color: #7db8f7; font-weight: 600; margin-bottom: 10px; }
+    .wind-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .wind-comment {
+      background: #0f2040;
+      border: 1px solid #1e4a9e;
+      border-left: 4px solid #38bdf8;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+      color: #7dd3fc;
+    }
+    .venue-comment {
+      background: #0f2040;
+      border: 1px solid #1e4a9e;
+      border-left: 4px solid #a78bfa;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      color: #c4b5fd;
+    }
+
+    /* ---- Boat cards ---- */
+    .boats-grid { display: grid; gap: 12px; margin-bottom: 20px; }
+
+    .boat-card {
+      background: #162845;
+      border: 1px solid #1e3060;
+      border-left: 5px solid;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .boat-card.b1 { border-left-color: #e8e8e8; }
+    .boat-card.b2 { border-left-color: #444; }
+    .boat-card.b3 { border-left-color: #ef4444; }
+    .boat-card.b4 { border-left-color: #3b82f6; }
+    .boat-card.b5 { border-left-color: #f59e0b; }
+    .boat-card.b6 { border-left-color: #22c55e; }
+
+    .boat-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+
+    .num-circle {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1rem; flex-shrink: 0;
+    }
+    .nc1 { background: #e8e8e8; color: #000; }
+    .nc2 { background: #333; color: #fff; border: 1px solid #555; }
+    .nc3 { background: #ef4444; color: #fff; }
+    .nc4 { background: #3b82f6; color: #fff; }
+    .nc5 { background: #f59e0b; color: #000; }
+    .nc6 { background: #22c55e; color: #000; }
+
+    .boat-title { font-weight: 700; font-size: 0.95rem; }
+
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .fg { display: flex; flex-direction: column; gap: 4px; }
+    .fg label { font-size: 0.72rem; color: #7db8f7; font-weight: 600; }
+    .fg input, .fg select {
+      background: #0b1a30;
+      border: 1px solid #1e4a9e;
+      border-radius: 7px;
+      color: #dde8f8;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+    .fg input:focus, .fg select:focus { outline: none; border-color: #2563eb; }
+    .fg select option { background: #0b1a30; }
+
+    /* ---- Analyze button ---- */
+    .btn-analyze {
+      width: 100%;
+      background: linear-gradient(135deg, #1d4ed8, #1e40af);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      margin-bottom: 28px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-analyze:active { opacity: 0.85; transform: scale(0.98); }
+
+    /* ---- Results ---- */
+    #results { display: none; }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #7db8f7;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #1e4a9e;
+      margin-bottom: 14px;
+    }
+
+    .result-card {
+      background: #162845;
+      border: 1px solid #1e3060;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .score-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid #1c2e50;
+    }
+    .score-row:last-child { border-bottom: none; }
+
+    .rank-badge {
+      width: 26px; height: 26px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.78rem; font-weight: 700; flex-shrink: 0;
+    }
+    .r1 { background: #fbbf24; color: #000; }
+    .r2 { background: #9ca3af; color: #000; }
+    .r3 { background: #b45309; color: #fff; }
+    .rn { background: #1e3060; color: #aaa; }
+
+    .score-body { flex: 1; min-width: 0; }
+    .score-label { font-size: 0.87rem; margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
+    .grade-tag {
+      font-size: 0.68rem; padding: 1px 5px; border-radius: 4px;
+      background: #0f2040; font-weight: 700;
+    }
+    .gtA1 { color: #fcd34d; border: 1px solid #f59e0b; }
+    .gtA2 { color: #7dd3fc; border: 1px solid #38bdf8; }
+    .gtB1 { color: #86efac; border: 1px solid #22c55e; }
+    .gtB2 { color: #9ca3af; border: 1px solid #6b7280; }
+
+    .bar-track { height: 7px; background: #0b1a30; border-radius: 4px; overflow: hidden; }
+    .bar-fill  { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+
+    .score-num {
+      font-size: 0.88rem; font-weight: 700; color: #7db8f7;
+      flex-shrink: 0; min-width: 42px; text-align: right;
+    }
+
+    /* ---- Bets ---- */
+    .bet-row { margin-bottom: 14px; }
+    .bet-row:last-child { margin-bottom: 0; }
+    .bet-label { font-size: 0.75rem; color: #7db8f7; font-weight: 700; margin-bottom: 6px; }
+    .bet-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      background: #0f2040;
+      border: 1px solid #1e4a9e;
+      border-radius: 7px;
+      padding: 5px 11px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+    .chip.hot {
+      background: #1c3a20;
+      border-color: #16a34a;
+      color: #4ade80;
+    }
+
+    /* ---- Score detail ---- */
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .detail-cell {
+      background: #0f2040;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.72rem;
+      color: #8baed4;
+    }
+    .detail-cell span { display: block; font-weight: 700; color: #c3daf8; font-size: 0.82rem; }
+
+    /* ---- Karatsu mode ---- */
+    .karatsu-only { display: none; }
+
+    .karatsu-summary {
+      background: #1a2c48;
+      border: 1px solid #2563eb;
+      border-left: 4px solid #f59e0b;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .karatsu-summary-title { font-size: 0.85rem; color: #f59e0b; font-weight: 700; margin-bottom: 8px; }
+    .karatsu-strategy { font-size: 0.9rem; color: #dde8f8; line-height: 1.65; }
+    .karatsu-season { font-size: 0.78rem; color: #93c5fd; margin-top: 6px; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .badge-plan    { background: #1c3a20; color: #4ade80; border: 1px solid #16a34a; }
+    .badge-general { background: #3a1c1c; color: #f87171; border: 1px solid #dc2626; }
+    .badge-rough   { background: #3a2e10; color: #fbbf24; border: 1px solid #d97706;
+                     animation: kpulse 1.4s ease-in-out infinite; }
+    .badge-course-change { background: #2a1a4a; color: #c4b5fd; border: 1px solid #7c3aed;
+                           font-size: 0.65rem; padding: 1px 5px; border-radius: 4px; }
+    .badge-saga    { background: #1a2f4a; color: #7dd3fc; border: 1px solid #0284c7;
+                     font-size: 0.65rem; padding: 1px 5px; border-radius: 4px; }
+    @keyframes kpulse { 0%,100%{opacity:1} 50%{opacity:0.55} }
+
+    .saga-check { display: flex; align-items: center; gap: 6px; grid-column: 1/-1; padding-top: 2px; }
+    .saga-check label { font-size: 0.72rem; color: #7dd3fc; font-weight: 600; cursor: pointer; }
+    .saga-check input[type=checkbox] { width: 15px; height: 15px; accent-color: #2563eb; cursor: pointer; }
+
+    #raceNumWrap input {
+      background: #0b1a30;
+      border: 1px solid #d97706;
+      border-radius: 8px;
+      color: #dde8f8;
+      padding: 10px 12px;
+      font-size: 1rem;
+      width: 100%;
+    }
+    #raceNumWrap input:focus { outline: none; border-color: #f59e0b; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>競艇予想ツール</h1>
+  <p>出走表の選手データを入力して買い目を自動算出</p>
+</header>
+
+<div class="wrap">
+
+  <div class="venue-box">
+    <div style="display:flex;gap:10px;align-items:flex-end">
+      <div style="flex:1">
+        <label for="venue">競艇場名</label>
+        <input type="text" id="venue" placeholder="例：住之江・戸田・平和島・江戸川…" oninput="onVenueChange()">
+      </div>
+      <div class="karatsu-only" id="raceNumWrap" style="width:115px">
+        <label for="raceNum" style="font-size:0.8rem;color:#f59e0b;font-weight:600;display:block;margin-bottom:6px">レース番号</label>
+        <input type="number" id="raceNum" placeholder="1〜12" min="1" max="12" step="1">
+      </div>
+    </div>
+    <div id="raceTypeBadge" style="margin-top:8px;display:none"></div>
+  </div>
+
+  <div class="wind-box">
+    <div class="box-label">風のコンディション</div>
+    <div class="wind-fields">
+      <div class="fg">
+        <label for="windSpeed">風速 (m/s)</label>
+        <input type="number" id="windSpeed" placeholder="0" step="0.5" min="0" max="30">
+      </div>
+      <div class="fg">
+        <label for="windDir">風向き</label>
+        <select id="windDir">
+          <option value="none" selected>なし／微風</option>
+          <option value="tail">追い風</option>
+          <option value="head">向かい風</option>
+          <option value="side">横風</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="boats-grid" id="boatsGrid"></div>
+
+  <button class="btn-analyze" onclick="analyze()">分析する</button>
+
+  <div id="results">
+    <div id="karatsuSummary" class="karatsu-summary" style="display:none">
+      <div class="karatsu-summary-title">唐津競艇 専用サマリー</div>
+      <div id="karatsuStrategy" class="karatsu-strategy"></div>
+      <div id="karatsuSeason" class="karatsu-season"></div>
+    </div>
+    <div id="venueComment" class="venue-comment" style="display:none"></div>
+    <div id="windComment" class="wind-comment" style="display:none"></div>
+    <div class="result-card">
+      <div class="section-title" id="resultTitle">スコアランキング</div>
+      <div id="scoreList"></div>
+    </div>
+
+    <div class="result-card">
+      <div class="section-title">買い目候補</div>
+      <div id="betList"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ---- constants ----
+const COURSE_BONUS  = [30, 18, 10, 5, 2, 0];   // 1〜6コース
+const GRADE_BONUS   = { A1: 20, A2: 12, B1: 5, B2: 0 };
+const GRADE_TAG_CLS = { A1: 'gtA1', A2: 'gtA2', B1: 'gtB1', B2: 'gtB2' };
+const BAR_COLORS    = ['#d1d5db','#6b7280','#ef4444','#3b82f6','#f59e0b','#22c55e'];
+
+// ---- venue database (全24場) ----
+const VENUE_DB = [
+  { keys: ['桐生','きりゅう','きりゆう'],          name: '桐生',   water: '淡水（ダム湖）',    desc: '山間の淡水プール型。強風時に波が立ちやすい。イン有利だが荒れることも。',                       inBonus: 0,  outBonus: 2 },
+  { keys: ['戸田','とだ'],                          name: '戸田',   water: '淡水（河川）',      desc: '幅が狭く直線が短い特殊水面。差し・まくりが決まりやすく荒れやすい。',                           inBonus: 0,  outBonus: 5 },
+  { keys: ['江戸川','えどがわ'],                    name: '江戸川', water: '汽水（潮流あり）',  desc: '潮流・潮位変動があり全国一の難水面。アウト台頭しやすく大荒れも多い。',                         inBonus: -5, outBonus: 8 },
+  { keys: ['平和島','へいわじま'],                  name: '平和島', water: '海水',              desc: '海水面で風の影響を受けやすい。差し・まくりが入りやすく荒れることも。',                         inBonus: 0,  outBonus: 3 },
+  { keys: ['多摩川','たまがわ'],                    name: '多摩川', water: '淡水（河川）',      desc: '比較的静水でクセが少ない。インコース有利の標準的な水面。',                                     inBonus: 2,  outBonus: 0 },
+  { keys: ['浜名湖','はまなこ','はまな湖'],          name: '浜名湖', water: '汽水（湖）',        desc: '広大な汽水湖で風波の影響あり。差しが決まりやすくアウト台頭も。',                               inBonus: 0,  outBonus: 2 },
+  { keys: ['蒲郡','がまごおり','がまごり'],          name: '蒲郡',   water: '海水（静水）',      desc: '三河湾の静水に近い海水面。イン有利で堅い決着が多い。',                                         inBonus: 3,  outBonus: 0 },
+  { keys: ['常滑','とこなめ'],                      name: '常滑',   water: '海水（静水）',      desc: '全国屈指のイン勝率を誇る静水面。順当な決着が非常に多い。',                                     inBonus: 5,  outBonus: 0 },
+  { keys: ['津','つ'],                              name: '津',     water: '海水（静水）',      desc: '伊勢湾の静水に近い海水面。インコース有利で順当決着が多い。',                                   inBonus: 3,  outBonus: 0 },
+  { keys: ['三国','みくに'],                        name: '三国',   water: '海水',              desc: '日本海に面し波・風の影響を受けやすい。荒れやすくアウト台頭しやすい。',                         inBonus: 0,  outBonus: 3 },
+  { keys: ['びわこ','琵琶湖','びわ湖'],              name: 'びわこ', water: '淡水（湖）',        desc: '広大な淡水湖で風の影響が大きい。荒れやすくアウト有利な場面が多い。',                           inBonus: 0,  outBonus: 3 },
+  { keys: ['住之江','すみのえ'],                    name: '住之江', water: '淡水（プール型）',  desc: '完全静水のプール型。全国屈指のイン有利水面。順当決着が非常に多い。',                           inBonus: 5,  outBonus: 0 },
+  { keys: ['尼崎','あまがさき'],                    name: '尼崎',   water: '海水（静水）',      desc: '比較的静水な海水面。インコース有利で安定した決着が多い。',                                     inBonus: 3,  outBonus: 0 },
+  { keys: ['鳴門','なると'],                        name: '鳴門',   water: '海水（潮流あり）',  desc: '鳴門海峡の潮流の影響あり。差し・まくりが決まりやすく荒れることも。',                           inBonus: 0,  outBonus: 4 },
+  { keys: ['丸亀','まるがめ'],                      name: '丸亀',   water: '海水',              desc: '海水面でうねりや風の影響を受けやすい。荒れやすい水面。',                                       inBonus: 0,  outBonus: 3 },
+  { keys: ['児島','こじま'],                        name: '児島',   water: '海水（潮流あり）',  desc: '潮流の影響があり荒れやすい水面。アウト台頭しやすい。',                                         inBonus: 0,  outBonus: 3 },
+  { keys: ['宮島','みやじま'],                      name: '宮島',   water: '海水（潮流あり）',  desc: '瀬戸内海の潮流の影響あり。荒れやすく差し・まくりが決まりやすい。',                             inBonus: 0,  outBonus: 4 },
+  { keys: ['徳山','とくやま'],                      name: '徳山',   water: '海水',              desc: '比較的静水に近い海水面。クセが少なくイン有利の標準的な水面。',                                 inBonus: 2,  outBonus: 0 },
+  { keys: ['下関','しものせき'],                    name: '下関',   water: '海水（潮流あり）',  desc: '関門海峡の潮流の影響あり。荒れやすくアウト台頭しやすい。',                                     inBonus: 0,  outBonus: 3 },
+  { keys: ['若松','わかまつ'],                      name: '若松',   water: '海水',              desc: '海水面で荒れやすい。差しが決まりやすくアウト有利な展開が多い。',                               inBonus: 0,  outBonus: 3 },
+  { keys: ['芦屋','あしや'],                        name: '芦屋',   water: '海水',              desc: '比較的静水に近い海水面。イン有利で堅い決着が多い。',                                           inBonus: 2,  outBonus: 0 },
+  { keys: ['福岡','ふくおか'],                      name: '福岡',   water: '海水（静水）',      desc: '博多湾の静水に近い海水面。インコース有利で安定した決着が多い。',                               inBonus: 3,  outBonus: 0 },
+  { keys: ['唐津','からつ'],                        name: '唐津',   water: '海水',              desc: '玄界灘に近く風の影響が大きい。1コース勝率低め。荒れやすくアウト台頭しやすい。',               inBonus: 0,  outBonus: 3 },
+  { keys: ['大村','おおむら'],                      name: '大村',   water: '海水（静水）',      desc: '大村湾の静水面。全国屈指のイン有利水面。順当決着が非常に多い。',                               inBonus: 5,  outBonus: 0 },
+];
+
+function detectVenue(input) {
+  const q = input.trim().toLowerCase().replace(/[\s　]/g, '');
+  if (!q) return null;
+  // キーを長い順に並べることで「津」より「唐津」を優先マッチ
+  const pairs = [];
+  for (const v of VENUE_DB) {
+    for (const k of v.keys) pairs.push({ v, k: k.toLowerCase() });
+  }
+  pairs.sort((a, b) => b.k.length - a.k.length);
+  for (const { v, k } of pairs) {
+    if (q.includes(k)) return v;
+  }
+  return null;
+}
+
+// ---- build forms ----
+(function buildForms() {
+  const grid = document.getElementById('boatsGrid');
+  for (let i = 1; i <= 6; i++) {
+    const courseOpts = [1,2,3,4,5,6].map(c =>
+      `<option value="${c}"${c === i ? ' selected' : ''}>${c}コース</option>`).join('');
+    grid.insertAdjacentHTML('beforeend', `
+      <div class="boat-card b${i}">
+        <div class="boat-head">
+          <div class="num-circle nc${i}">${i}</div>
+          <div class="boat-title">${i}号艇</div>
+        </div>
+        <div class="fields">
+          <div class="fg" style="grid-column:1/-1">
+            <label>選手名</label>
+            <input type="text" id="name${i}" placeholder="例：山田 太郎">
+          </div>
+          <div class="fg">
+            <label>級別</label>
+            <select id="grade${i}">
+              <option value="A1">A1</option>
+              <option value="A2">A2</option>
+              <option value="B1" selected>B1</option>
+              <option value="B2">B2</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>全国勝率</label>
+            <input type="number" id="nat${i}" placeholder="6.50" step="0.01" min="0" max="9.99">
+          </div>
+          <div class="fg">
+            <label>当地勝率</label>
+            <input type="number" id="loc${i}" placeholder="5.80" step="0.01" min="0" max="9.99">
+          </div>
+          <div class="fg">
+            <label>モーター2連率(%)</label>
+            <input type="number" id="mtr${i}" placeholder="38.0" step="0.1" min="0" max="100">
+          </div>
+          <div class="fg">
+            <label>F数</label>
+            <input type="number" id="fc${i}" value="0" min="0" max="9">
+          </div>
+          <div class="fg">
+            <label>展示タイム(秒)</label>
+            <input type="number" id="exh${i}" placeholder="6.8" step="0.1" min="5" max="9">
+          </div>
+          <div class="fg">
+            <label>スタートタイミング</label>
+            <select id="st${i}">
+              <option value="normal" selected>普通</option>
+              <option value="early">早め</option>
+              <option value="late">遅め</option>
+            </select>
+          </div>
+          <div class="fg karatsu-only">
+            <label>進入コース</label>
+            <select id="course${i}">${courseOpts}</select>
+          </div>
+          <div class="karatsu-only saga-check">
+            <input type="checkbox" id="saga${i}">
+            <label for="saga${i}">佐賀支部選手（+8）</label>
+          </div>
+        </div>
+      </div>`);
+  }
+})();
+
+// ---- scoring ----
+function calcScore(i, exhBonus, stBonus, windBonus, venueBonus, courseOverride, karatsBonus) {
+  const grade  = document.getElementById(`grade${i}`).value;
+  const nat    = parseFloat(document.getElementById(`nat${i}`).value)   || 0;
+  const loc    = parseFloat(document.getElementById(`loc${i}`).value)   || 0;
+  const mtr    = parseFloat(document.getElementById(`mtr${i}`).value)   || 0;
+  const fc     = parseInt(document.getElementById(`fc${i}`).value)      || 0;
+
+  const cBonus = COURSE_BONUS[(courseOverride || i) - 1];
+  const gBonus = GRADE_BONUS[grade] || 0;
+  const nScore = nat * 8;
+  const lScore = loc * 10;
+  const mScore = mtr * 0.5 + (mtr >= 40 ? 8 : 0);
+  const fDeduct= fc * 15;
+  const kBonus = karatsBonus || 0;
+
+  const total = Math.max(0, cBonus + gBonus + nScore + lScore + mScore - fDeduct + exhBonus + stBonus + windBonus + venueBonus + kBonus);
+
+  return {
+    total,
+    parts: { cBonus, gBonus, nScore, lScore, mScore, fDeduct, exhBonus, stBonus, windBonus, venueBonus, karatsBonus: kBonus }
+  };
+}
+
+// ---- Karatsu toggle ----
+function onVenueChange() {
+  const venueInfo = detectVenue(document.getElementById('venue').value);
+  const isK = venueInfo && venueInfo.name === '唐津';
+  document.querySelectorAll('.karatsu-only').forEach(el => {
+    el.style.display = isK ? '' : 'none';
+  });
+  if (!isK) document.getElementById('raceTypeBadge').style.display = 'none';
+}
+
+// ---- Karatsu strategy comment ----
+function generateKaratsuStrategy(raceNum, windDir, windSpeed, month) {
+  const conds = [];
+  if (raceNum >= 1 && raceNum <= 4)   conds.push('前半レース');
+  else if (raceNum >= 5)              conds.push('後半レース');
+
+  if (windDir === 'head' && windSpeed >= 3)        conds.push(`向かい風${windSpeed}m`);
+  else if (windDir === 'tail' && windSpeed >= 6)   conds.push(`追い風${windSpeed}m（強）`);
+  else if (windDir === 'tail' && windSpeed >= 3)   conds.push(`追い風${windSpeed}m`);
+
+  const condStr = conds.length ? conds.join(' ・ ') : '条件入力なし';
+
+  let strategy;
+  if (raceNum >= 1 && raceNum <= 4) {
+    if (windDir === 'head' && windSpeed >= 3)
+      strategy = 'イン軸で堅く。差しが届きやすいため2コースも注意。';
+    else if (windDir === 'tail' && windSpeed >= 6)
+      strategy = '企画レースだが強追い風。2・4コースを絡めて荒れに備える。';
+    else
+      strategy = 'イン軸で堅く。企画レースのためインの信頼度が高い（イン1着率64%）。';
+  } else if (raceNum >= 5) {
+    if (windDir === 'tail' && windSpeed >= 6)
+      strategy = '荒れ注意⚠️ 2・4コースを軸に流し、インから離れた組み合わせも視野に。';
+    else if (windDir === 'head' && windSpeed >= 3)
+      strategy = '差しが入りやすい。1・2コースのワイドまたは2コース軸を検討。';
+    else
+      strategy = 'アウト台頭に注意（イン1着率45%）。スコア上位を軸に3〜4コースの絡みを想定。';
+  } else {
+    strategy = '唐津はピット〜2マークが長く前づけが起きやすい。進入コースを確認して予想を。';
+  }
+
+  return `<strong>${condStr}</strong> → ${strategy}`;
+}
+
+// ---- analyze ----
+function analyze() {
+  const venue    = document.getElementById('venue').value.trim() || '未入力';
+  const raceNum  = parseInt((document.getElementById('raceNum') || {}).value) || 0;
+  const month    = new Date().getMonth() + 1;
+
+  const venueInfo = detectVenue(venue);
+  const isKaratsu = !!(venueInfo && venueInfo.name === '唐津');
+
+  // 水面特性ボーナス
+  const venueBonusMap = {};
+  if (venueInfo) {
+    if (venueInfo.inBonus  !== 0) [1, 2].forEach(n    => { venueBonusMap[n] = venueInfo.inBonus; });
+    if (venueInfo.outBonus !== 0) [4, 5, 6].forEach(n => { venueBonusMap[n] = venueInfo.outBonus; });
+  }
+
+  // 展示タイム順位ボーナス
+  const exhRaw = [];
+  for (let i = 1; i <= 6; i++) {
+    const t = parseFloat(document.getElementById(`exh${i}`).value);
+    exhRaw.push({ num: i, time: isNaN(t) ? null : t });
+  }
+  const validExh = exhRaw.filter(e => e.time !== null).sort((a, b) => a.time - b.time);
+  const exhBonusMap = {};
+  [10, 6, 3].forEach((v, idx) => { if (validExh[idx]) exhBonusMap[validExh[idx].num] = v; });
+
+  const windSpeed = parseFloat(document.getElementById('windSpeed').value) || 0;
+  const windDir   = document.getElementById('windDir').value;
+
+  // 進入コース（唐津：コース変動を反映）
+  const actualCourses = {};
+  for (let i = 1; i <= 6; i++) {
+    const el = document.getElementById(`course${i}`);
+    actualCourses[i] = el ? (parseInt(el.value) || i) : i;
+  }
+  // コース番号 → 艇番 の逆引き
+  const courseToBoat = {};
+  for (let i = 1; i <= 6; i++) courseToBoat[actualCourses[i]] = i;
+
+  // ---- 風ボーナス ----
+  const windBonusMap = {};
+  let windCommentText = '';
+  let roughWarning = windSpeed >= 6;
+
+  if (isKaratsu) {
+    if (windDir === 'head' && windSpeed >= 3) {
+      const b1 = courseToBoat[1], b2 = courseToBoat[2];
+      if (b1) windBonusMap[b1] = 8;
+      if (b2) windBonusMap[b2] = (windBonusMap[b2] || 0) + 5;
+      windCommentText = `唐津・向かい風 ${windSpeed}m/s — 差しが届きやすい。1・2コースに補正（+8/+5）`;
+    } else if (windDir === 'tail' && windSpeed >= 6) {
+      const b1 = courseToBoat[1], b2 = courseToBoat[2], b4 = courseToBoat[4];
+      if (b1) windBonusMap[b1] = -10;
+      if (b2) windBonusMap[b2] = (windBonusMap[b2] || 0) + 8;
+      if (b4) windBonusMap[b4] = (windBonusMap[b4] || 0) + 6;
+      windCommentText = `唐津・追い風 ${windSpeed}m/s（強） — 荒れやすい。2・4コース台頭に注意`;
+    } else if (windDir === 'tail' && windSpeed >= 3) {
+      const b2 = courseToBoat[2], b4 = courseToBoat[4];
+      if (b2) windBonusMap[b2] = (windBonusMap[b2] || 0) + 5;
+      if (b4) windBonusMap[b4] = (windBonusMap[b4] || 0) + 3;
+      windCommentText = `唐津・追い風 ${windSpeed}m/s — 2・4コースに補正（+5/+3）`;
+    } else if (windDir === 'side') {
+      windCommentText = `唐津・横風 ${windSpeed}m/s — 操縦に注意（スコア補正なし）`;
+    } else {
+      windCommentText = windSpeed > 0
+        ? `唐津・${windDir === 'tail' ? '追い風' : '向かい風'} ${windSpeed}m/s — 補正なし`
+        : '風速なし — 標準コンディション';
+    }
+  } else {
+    if (windSpeed >= 5 && windDir === 'head') {
+      [4, 5, 6].forEach(n => { windBonusMap[n] = 5; });
+      windCommentText = `風の影響：向かい風 ${windSpeed}m/s — 荒れやすい展開。アウトコース（4〜6号艇）に+5ボーナス`;
+    } else if (windSpeed >= 5 && windDir === 'tail') {
+      [1, 2].forEach(n => { windBonusMap[n] = 5; });
+      windCommentText = `風の影響：追い風 ${windSpeed}m/s — インコース有利がさらに強まる。1〜2号艇に+5ボーナス`;
+    } else if (windDir === 'side') {
+      windCommentText = `風の影響：横風 ${windSpeed}m/s — スコアへの影響なし（操縦に注意）`;
+    } else if (windSpeed > 0) {
+      windCommentText = `風の影響：${windDir === 'tail' ? '追い風' : windDir === 'head' ? '向かい風' : '微風'} ${windSpeed}m/s — 影響なし（5m/s未満）`;
+    } else {
+      windCommentText = '風の影響：風速なし — 標準コンディション';
+    }
+  }
+
+  // ---- 唐津：レース番号ボーナス（1コースの艇に適用）----
+  const raceBonusMap = {};
+  if (isKaratsu && raceNum >= 1) {
+    const b1 = courseToBoat[1];
+    if (b1) raceBonusMap[b1] = raceNum <= 4 ? 15 : -10;
+  }
+
+  // ---- 唐津：季節補正（1コースの艇に適用）----
+  const seasonBonusMap = {};
+  let seasonLabel = '';
+  if (isKaratsu) {
+    const b1 = courseToBoat[1];
+    if (month >= 6 && month <= 8) {
+      if (b1) seasonBonusMap[b1] = -5;
+      seasonLabel = '夏（インコース注意 — イン1着率が最も低い時期）';
+    } else if (month >= 9 && month <= 11) {
+      if (b1) seasonBonusMap[b1] = 5;
+      seasonLabel = '秋（インコース有利 — イン1着率が最も高い時期）';
+    } else if (month >= 12 || month <= 2) {
+      seasonLabel = '冬（標準コンディション）';
+    } else {
+      seasonLabel = '春（標準コンディション）';
+    }
+  }
+
+  // ---- 唐津：佐賀支部ボーナス ----
+  const sagaBonusMap = {};
+  if (isKaratsu) {
+    for (let i = 1; i <= 6; i++) {
+      const el = document.getElementById(`saga${i}`);
+      if (el && el.checked) sagaBonusMap[i] = 8;
+    }
+  }
+
+  // ---- 各艇スコア計算 ----
+  const boats = [];
+  for (let i = 1; i <= 6; i++) {
+    const name        = document.getElementById(`name${i}`).value.trim() || `${i}号艇`;
+    const grade       = document.getElementById(`grade${i}`).value;
+    const fc          = parseInt(document.getElementById(`fc${i}`).value) || 0;
+    const st          = document.getElementById(`st${i}`).value;
+    const exhBonus    = exhBonusMap[i]   || 0;
+    const windBonus   = windBonusMap[i]  || 0;
+    const venueBonus  = venueBonusMap[i] || 0;
+    const stBonus     = st === 'early' ? (fc >= 1 ? -5 : 5) : st === 'late' ? -5 : 0;
+    const kBonus      = (raceBonusMap[i] || 0) + (seasonBonusMap[i] || 0) + (sagaBonusMap[i] || 0);
+    const courseOverride = actualCourses[i];
+    const { total, parts } = calcScore(i, exhBonus, stBonus, windBonus, venueBonus, courseOverride, kBonus);
+    const courseChanged = actualCourses[i] !== i;
+    const sagaChecked   = !!(sagaBonusMap[i]);
+    boats.push({ num: i, name, grade, score: total, parts, st, fc, courseChanged, sagaChecked, actualCourse: actualCourses[i] });
+  }
+
+  const sorted   = [...boats].sort((a, b) => b.score - a.score);
+  const maxScore = sorted[0].score || 1;
+
+  // --- スコアリスト ---
+  const rankClasses = ['r1','r2','r3','rn','rn','rn'];
+  let scoreHtml = '';
+  sorted.forEach((b, idx) => {
+    const pct   = Math.round((b.score / maxScore) * 100);
+    const color = BAR_COLORS[b.num - 1];
+    const p     = b.parts;
+    const courseChangeBadge = b.courseChanged
+      ? `<span class="badge badge-course-change">コース変更あり(${b.actualCourse}コース)</span>` : '';
+    const sagaBadge = b.sagaChecked
+      ? `<span class="badge badge-saga">佐賀支部</span>` : '';
+    const karatsCell = isKaratsu && p.karatsBonus !== 0
+      ? `<div class="detail-cell">唐津補正<span style="color:${p.karatsBonus > 0 ? '#fbbf24' : '#f87171'}">${p.karatsBonus >= 0 ? '+' : ''}${p.karatsBonus.toFixed(0)}</span></div>` : '';
+    scoreHtml += `
+      <div class="score-row">
+        <div class="rank-badge ${rankClasses[idx]}">${idx + 1}</div>
+        <div class="num-circle nc${b.num}" style="width:26px;height:26px;font-size:0.8rem;flex-shrink:0">${b.num}</div>
+        <div class="score-body">
+          <div class="score-label">
+            ${b.name}
+            <span class="grade-tag ${GRADE_TAG_CLS[b.grade]}">${b.grade}</span>
+            ${courseChangeBadge}${sagaBadge}
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${pct}%;background:${color}"></div>
+          </div>
+          <div class="detail-grid">
+            <div class="detail-cell">コース<span>+${p.cBonus.toFixed(0)}</span></div>
+            <div class="detail-cell">級別<span>+${p.gBonus.toFixed(0)}</span></div>
+            <div class="detail-cell">全国勝率<span>+${p.nScore.toFixed(1)}</span></div>
+            <div class="detail-cell">当地勝率<span>+${p.lScore.toFixed(1)}</span></div>
+            <div class="detail-cell">モーター<span>+${p.mScore.toFixed(1)}</span></div>
+            <div class="detail-cell">F減点<span style="color:#f87171">-${p.fDeduct.toFixed(0)}</span></div>
+            <div class="detail-cell">展示タイム<span style="color:${p.exhBonus > 0 ? '#4ade80' : '#8baed4'}">${p.exhBonus > 0 ? '+' : ''}${p.exhBonus.toFixed(0)}</span></div>
+            <div class="detail-cell">スタート<span style="color:${p.stBonus > 0 ? '#4ade80' : p.stBonus < 0 ? '#f87171' : '#8baed4'}">${p.stBonus >= 0 ? '+' : ''}${p.stBonus.toFixed(0)}${b.st === 'early' && b.fc >= 1 ? ' F注意' : ''}</span></div>
+            <div class="detail-cell">風<span style="color:${p.windBonus > 0 ? '#4ade80' : p.windBonus < 0 ? '#f87171' : '#8baed4'}">${p.windBonus >= 0 ? '+' : ''}${p.windBonus.toFixed(0)}</span></div>
+            <div class="detail-cell">水面<span style="color:${p.venueBonus > 0 ? '#c4b5fd' : p.venueBonus < 0 ? '#f87171' : '#8baed4'}">${p.venueBonus >= 0 ? '+' : ''}${p.venueBonus.toFixed(0)}</span></div>
+            ${karatsCell}
+          </div>
+        </div>
+        <div class="score-num">${b.score.toFixed(1)}</div>
+      </div>`;
+  });
+  document.getElementById('scoreList').innerHTML = scoreHtml;
+
+  // --- 買い目候補 ---
+  const top = sorted.map(b => b.num);
+
+  document.getElementById('betList').innerHTML = `
+    <div class="bet-row">
+      <div class="bet-label">単勝（1着予想）</div>
+      <div class="bet-chips">
+        ${[top[0], top[1]].map((n, i) => chip(n + '番', i === 0)).join('')}
+      </div>
+    </div>
+    <div class="bet-row">
+      <div class="bet-label">2連単（1−2着 順）</div>
+      <div class="bet-chips">
+        ${[`${top[0]}-${top[1]}`,`${top[0]}-${top[2]}`,`${top[1]}-${top[0]}`].map((c,i)=>chip(c,i===0)).join('')}
+      </div>
+    </div>
+    <div class="bet-row">
+      <div class="bet-label">2連複（2着以内 組合せ）</div>
+      <div class="bet-chips">
+        ${[pair(top[0],top[1]),pair(top[0],top[2]),pair(top[1],top[2])].map((c,i)=>chip(c,i===0)).join('')}
+      </div>
+    </div>
+    <div class="bet-row">
+      <div class="bet-label">3連単（1−2−3着 順）</div>
+      <div class="bet-chips">
+        ${[`${top[0]}-${top[1]}-${top[2]}`,`${top[0]}-${top[2]}-${top[1]}`,`${top[0]}-${top[1]}-${top[3]}`].map((c,i)=>chip(c,i===0)).join('')}
+      </div>
+    </div>
+    <div class="bet-row">
+      <div class="bet-label">3連複（3着以内 組合せ）</div>
+      <div class="bet-chips">
+        ${[trio(top[0],top[1],top[2]),trio(top[0],top[1],top[3])].map((c,i)=>chip(c,i===0)).join('')}
+      </div>
+    </div>`;
+
+  // --- 水面特性コメント ---
+  const venueEl = document.getElementById('venueComment');
+  if (venueInfo) {
+    venueEl.textContent = `水面特性 [${venueInfo.name}／${venueInfo.water}]：${venueInfo.desc}`;
+    venueEl.style.display = 'block';
+  } else {
+    venueEl.style.display = 'none';
+  }
+
+  // --- 風コメント ---
+  const windEl = document.getElementById('windComment');
+  windEl.innerHTML = windCommentText + (roughWarning ? ` <span class="badge badge-rough">荒れ注意⚠️</span>` : '');
+  windEl.style.display = 'block';
+
+  // --- レース種別バッジ（唐津のみ）---
+  const raceTypeBadge = document.getElementById('raceTypeBadge');
+  if (isKaratsu && raceNum >= 1) {
+    raceTypeBadge.innerHTML = raceNum <= 4
+      ? `<span class="badge badge-plan">企画レース（イン有利）</span>`
+      : `<span class="badge badge-general">一般戦（荒れ注意）</span>`;
+    raceTypeBadge.style.display = 'block';
+  } else {
+    raceTypeBadge.style.display = 'none';
+  }
+
+  // --- 唐津専用サマリー ---
+  const karatsuSummaryEl = document.getElementById('karatsuSummary');
+  if (isKaratsu) {
+    document.getElementById('karatsuStrategy').innerHTML =
+      generateKaratsuStrategy(raceNum, windDir, windSpeed, month);
+    document.getElementById('karatsuSeason').textContent =
+      seasonLabel ? `季節補正：${seasonLabel}` : '';
+    karatsuSummaryEl.style.display = 'block';
+  } else {
+    karatsuSummaryEl.style.display = 'none';
+  }
+
+  document.getElementById('resultTitle').textContent = `スコアランキング — ${venue}`;
+  const el = document.getElementById('results');
+  el.style.display = 'block';
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function pair(a, b) {
+  return [a, b].sort((x, y) => x - y).join('-');
+}
+function trio(a, b, c) {
+  return [a, b, c].sort((x, y) => x - y).join('-');
+}
+function chip(text, isHot) {
+  return `<span class="chip${isHot ? ' hot' : ''}">${text}</span>`;
+}
+</script>
+
+</body>
+</html>
